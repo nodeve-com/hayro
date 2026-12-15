@@ -150,6 +150,18 @@ impl<'a> Stream<'a> {
         self.filters_and_params().filters
     }
 
+    /// Return the decode parameters of each filter that is applied to the stream, in the order
+    /// of `filters`.
+    pub fn filter_params(&self) -> SmallVec<[Dict<'a>; 2]> {
+        self.filters_and_params().params
+    }
+
+    /// Return the decrypted data of the stream with only its first `count` filters applied.
+    pub fn partially_decoded(&self, count: usize) -> Result<Cow<'a, [u8]>, DecodeFailure> {
+        self.apply_filters(count, &ImageDecodeParams::default())
+            .map(|r| r.data)
+    }
+
     /// Return the decoded data of the stream.
     pub fn decoded(&self) -> Result<Cow<'a, [u8]>, DecodeFailure> {
         self.decoded_image(&ImageDecodeParams::default())
@@ -178,6 +190,14 @@ impl<'a> Stream<'a> {
         &self,
         image_params: &ImageDecodeParams,
     ) -> Result<FilterResult<'a>, DecodeFailure> {
+        self.apply_filters(usize::MAX, image_params)
+    }
+
+    fn apply_filters(
+        &self,
+        count: usize,
+        image_params: &ImageDecodeParams,
+    ) -> Result<FilterResult<'a>, DecodeFailure> {
         if matches!(
             self.dict.get::<Object<'_>>(F),
             Some(Object::String(_) | Object::Dict(_))
@@ -195,6 +215,7 @@ impl<'a> Stream<'a> {
             .iter()
             .zip(filters_and_params.params.iter())
             .enumerate()
+            .take(count)
         {
             if i == 0 && *filter == Filter::Crypt {
                 continue;

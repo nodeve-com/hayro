@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Stream::filter_params` for the decode parameters of each filter, and
+  `Stream::partially_decoded` for the data with only its first filters applied.
+
 ## [0.10.0] - 2026-12-07
 
 This release has an [MSRV] of 1.92.
